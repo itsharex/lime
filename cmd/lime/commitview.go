@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/style"
@@ -63,8 +64,14 @@ type commitFile struct {
 }
 
 type fileText struct {
-	lines  []string
-	tokens [][]editor.Token
+	lines   []string
+	lang    *editor.Language
+	states  []uint64
+	tokens  map[int][]editor.Token
+	scratch []editor.Token
+	rev     *ui.Signal[uint64]
+	pending bool
+	want    int
 }
 
 type rowKind uint8
@@ -368,6 +375,9 @@ func addedHunk(lines []string) []editor.PatchHunk {
 }
 
 func splitText(text, name string) fileText {
+	if text == "" {
+		return fileText{}
+	}
 	lines := strings.Split(text, "\n")
 	if lines[len(lines)-1] == "" {
 		lines = lines[:len(lines)-1]
@@ -377,17 +387,170 @@ func splitText(text, name string) fileText {
 			lines[i] = strings.TrimSuffix(l, "\r")
 		}
 	}
-	t := fileText{lines: lines}
-	lang := editor.LanguageFor(name)
-	if lang == nil || lang.Tokenizer == nil {
-		return t
+	return fileText{lines: lines, lang: editor.LanguageFor(name)}
+}
+
+const (
+	commitHighlightLines = 512
+	commitHighlightBytes = 64 << 10
+)
+
+type commitHighlighter struct {
+	c        *ui.Context
+	loop     *ui.FrameLoop
+	queue    []*fileText
+	budgetAt time.Time
+	remLines int
+	remBytes int
+}
+
+func newCommitHighlighter(c *ui.Context) *commitHighlighter {
+	h := &commitHighlighter{c: c}
+	h.loop = ui.OnFrame(func(ui.Frame) bool {
+		return h.step()
+	})
+	h.loop.Stop()
+	ui.OnCleanup(func() {
+		for _, t := range h.queue {
+			t.pending = false
+		}
+		h.queue = nil
+	})
+	return h
+}
+
+func (h *commitHighlighter) ensureBudget() {
+	now := h.c.Now()
+	if h.budgetAt.IsZero() || now != h.budgetAt {
+		h.budgetAt = now
+		h.remLines = commitHighlightLines
+		h.remBytes = commitHighlightBytes
 	}
-	t.tokens = make([][]editor.Token, len(lines))
-	var state uint64
-	for i, l := range lines {
-		t.tokens[i], state = lang.Tokenizer.Tokenize(l, state, nil)
+}
+
+func (h *commitHighlighter) enqueue(t *fileText, i int) {
+	if !t.pending {
+		t.want = i
+		t.pending = true
+		h.queue = append(h.queue, t)
+	} else {
+		t.want = min(t.want, i)
 	}
-	return t
+	h.loop.Start()
+}
+
+func (h *commitHighlighter) step() bool {
+	h.budgetAt = h.c.Now()
+	h.remLines = commitHighlightLines
+	h.remBytes = commitHighlightBytes
+	next := h.queue[:0]
+	for _, t := range h.queue {
+		if h.remLines <= 0 || h.remBytes <= 0 {
+			next = append(next, t)
+			continue
+		}
+		if len(t.states) <= t.want {
+			lines, bytes := t.advance(t.want, h.remLines, h.remBytes)
+			h.remLines -= lines
+			h.remBytes -= bytes
+		}
+		if len(t.states) > t.want && h.remLines > 0 && h.remBytes > 0 && h.remBytes >= len(t.lines[t.want]) {
+			t.pending = false
+			bump(t.rev)
+		} else {
+			next = append(next, t)
+		}
+	}
+	clear(h.queue[len(next):])
+	h.queue = next
+	return len(h.queue) > 0
+}
+
+func (t *fileText) advance(target, maxLines, maxBytes int) (int, int) {
+	tok := t.lang.Tokenizer
+	if len(t.states) == 0 {
+		t.states = make([]uint64, 1, min(len(t.lines), target+64))
+	}
+	if len(t.states) > target {
+		return 0, 0
+	}
+	limit := min(target, len(t.lines)-1)
+	if maxLines > 0 {
+		limit = min(limit, len(t.states)-1+maxLines)
+	}
+	if need := limit + 1 - len(t.states); need > 0 {
+		t.states = slices.Grow(t.states, need)
+	}
+	state := t.states[len(t.states)-1]
+	lines, bytes := 0, 0
+	for k := len(t.states) - 1; k < limit; k++ {
+		if l := t.lines[k]; len(l) <= maxTokenizeLine {
+			if maxBytes > 0 && bytes+len(l) > maxBytes {
+				break
+			}
+			t.scratch, state = tok.Tokenize(l, state, t.scratch[:0])
+			bytes += len(l)
+		}
+		t.states = append(t.states, state)
+		lines++
+	}
+	return lines, bytes
+}
+
+func (t *fileText) tokensFor(i int) []editor.Token {
+	toks, _ := t.tokensForBudget(i, nil)
+	return toks
+}
+
+func (t *fileText) tokensForBudget(i int, hl *commitHighlighter) ([]editor.Token, bool) {
+	if t.lang == nil || t.lang.Tokenizer == nil || len(t.lines[i]) > maxTokenizeLine {
+		return nil, true
+	}
+	if toks, ok := t.tokens[i]; ok {
+		return toks, true
+	}
+	if len(t.states) <= i {
+		if hl == nil {
+			t.advance(i, 0, 0)
+		} else {
+			hl.ensureBudget()
+			if t.pending || hl.remLines <= 0 || hl.remBytes <= 0 {
+				hl.enqueue(t, i)
+				return nil, false
+			}
+			lines, bytes := t.advance(i, hl.remLines, hl.remBytes)
+			hl.remLines -= lines
+			hl.remBytes -= bytes
+			if len(t.states) <= i {
+				hl.enqueue(t, i)
+				return nil, false
+			}
+		}
+	}
+	if hl != nil {
+		hl.ensureBudget()
+		if hl.remLines <= 0 || hl.remBytes <= 0 || hl.remBytes < len(t.lines[i]) {
+			hl.enqueue(t, i)
+			return nil, false
+		}
+		hl.remLines--
+		hl.remBytes -= len(t.lines[i])
+	}
+	var next uint64
+	t.scratch, next = t.lang.Tokenizer.Tokenize(t.lines[i], t.states[i], t.scratch[:0])
+	if i+1 == len(t.states) && i+1 < len(t.lines) {
+		t.states = append(t.states, next)
+	}
+	var toks []editor.Token
+	if len(t.scratch) > 0 {
+		toks = make([]editor.Token, len(t.scratch))
+		copy(toks, t.scratch)
+	}
+	if t.tokens == nil {
+		t.tokens = map[int][]editor.Token{}
+	}
+	t.tokens[i] = toks
+	return toks, true
 }
 
 // binary tells binary text by a NUL in its first 8000 bytes, as fileKind
@@ -540,6 +703,7 @@ func catObjects(dir string, specs []string) []object {
 func (a *app) commitTab(gi int, d *doc) {
 	c := ui.Current()
 	cv := d.commit
+	hl := newCommitHighlighter(c)
 	col := ui.Column().Key(key(d)).Style(
 		style.Grow(1), style.Width(style.Fill), style.MinHeight(0),
 		style.Background(func() style.Color {
@@ -567,6 +731,7 @@ func (a *app) commitTab(gi int, d *doc) {
 				cv.buildRows()
 			}
 			st := a.codeStyle()
+			st.hl = hl
 			list := ui.List(func() []diffRow {
 				d.rev.Get()
 				a.l.rev.Get()
@@ -603,6 +768,7 @@ type codeStyle struct {
 	addLine, addGutter style.Color
 	delLine, delGutter style.Color
 	empty              style.Color
+	hl                 *commitHighlighter
 }
 
 func (a *app) codeStyle() *codeStyle {
@@ -636,14 +802,15 @@ func (st *codeStyle) gutter(f *commitFile) float32 {
 }
 
 func (st *codeStyle) spans(t *fileText, n int) []ui.Span {
+	return st.spansWithBudget(t, n, nil)
+}
+
+func (st *codeStyle) spansWithBudget(t *fileText, n int, hl *commitHighlighter) []ui.Span {
 	if n < 1 || n > len(t.lines) {
 		return nil
 	}
 	line := t.lines[n-1]
-	var tokens []editor.Token
-	if t.tokens != nil {
-		tokens = t.tokens[n-1]
-	}
+	tokens, _ := t.tokensForBudget(n-1, hl)
 	spans := make([]ui.Span, 0, len(tokens)+1)
 	at := 0
 	for _, tk := range tokens {
@@ -750,7 +917,17 @@ func (a *app) code(t *fileText, n int, st *codeStyle) {
 	if st.features != "" {
 		attrs = append(attrs, style.FontFeatures(st.features))
 	}
-	ui.Spans(st.spans(t, n)).Style(attrs...)
+	if t.lang == nil || t.lang.Tokenizer == nil || n < 1 || n > len(t.lines) {
+		ui.Spans(st.spans(t, n)).Style(attrs...)
+		return
+	}
+	if t.rev == nil {
+		t.rev = ui.NewSignal(uint64(0))
+	}
+	ui.Spans(func() []ui.Span {
+		t.rev.Get()
+		return st.spansWithBudget(t, n, st.hl)
+	}).Style(attrs...)
 }
 
 func (a *app) gapRow(cv *commitView, d *doc, f *commitFile, r diffRow) {
