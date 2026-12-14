@@ -698,6 +698,268 @@ func dirExcluded(dir string, folderExcl []string) bool {
 	return false
 }
 
+const gitStatBatch = 256
+
+type gitBatchEntry struct {
+	file string
+	name string
+	fast bool
+	kind uint8
+}
+
+const (
+	gitStatSkip uint8 = iota
+	gitStatFile
+	gitStatPending
+)
+
+func gitJoinPrefix(f string) string {
+	clean := filepath.Clean(f)
+	if filepath.Separator != '/' {
+		return clean
+	}
+	if clean == "." {
+		return ""
+	}
+	if strings.HasSuffix(clean, "/") {
+		return clean
+	}
+	return clean + "/"
+}
+
+func joinGitRel(prefix, rel string) string {
+	if filepath.Separator != '/' {
+		return filepath.Join(prefix, filepath.FromSlash(rel))
+	}
+	return prefix + rel
+}
+
+func classifyGitEntry(file, name string, folderExcl, fileExcl []string) uint8 {
+	fi, err := os.Lstat(file)
+	if err != nil {
+		return gitStatSkip
+	}
+	if fi.IsDir() {
+		// Git lists a checked-out submodule or embedded repository as one entry.
+		if _, err := os.Stat(filepath.Join(file, ".git")); err == nil && !excluded(name, folderExcl) {
+			return gitStatPending
+		}
+		return gitStatSkip
+	}
+	if !excluded(name, fileExcl) && !excluded(name, binaryFiles) && regular(file, fi.Mode().Type()) {
+		return gitStatFile
+	}
+	return gitStatSkip
+}
+
+func flushGitBatch(batch []gitBatchEntry, needStat int, folderExcl, fileExcl, files, pending []string, limit int) ([]string, []string, bool) {
+	if needStat < 32 {
+		for i := range batch {
+			if !batch[i].fast {
+				batch[i].kind = classifyGitEntry(batch[i].file, batch[i].name, folderExcl, fileExcl)
+			}
+		}
+	} else {
+		workers := min(runtime.NumCPU(), 8, needStat)
+		var wg sync.WaitGroup
+		for w := range workers {
+			wg.Go(func() {
+				for i := w; i < len(batch); i += workers {
+					if !batch[i].fast {
+						batch[i].kind = classifyGitEntry(batch[i].file, batch[i].name, folderExcl, fileExcl)
+					}
+				}
+			})
+		}
+		wg.Wait()
+	}
+	for i := range batch {
+		if batch[i].fast || batch[i].kind == gitStatFile {
+			files = append(files, batch[i].file)
+			if len(files) >= limit {
+				return files, pending, true
+			}
+		} else if batch[i].kind == gitStatPending {
+			pending = append(pending, batch[i].file)
+		}
+	}
+	return files, pending, false
+}
+
+func walkGitFolder(f string, folderExcl, fileExcl, files, pending []string, limit int) ([]string, []string, bool) {
+	if runtime.GOOS == "js" {
+		return files, pending, false
+	}
+	if len(files) >= limit {
+		return files, pending, true
+	}
+	var cachedOut, othersOut, diffOut string
+	var cachedErr, othersErr, diffErr error
+	var wg sync.WaitGroup
+	wg.Go(func() {
+		cachedOut, cachedErr = runGit(f, "ls-files", "-z", "-v", "-s", "--", ".")
+	})
+	wg.Go(func() {
+		othersOut, othersErr = runGit(f, "ls-files", "-z", "--others", "--exclude-standard", "--", ".")
+	})
+	wg.Go(func() {
+		// Core.ignorestat=false ensures diff-files stats the work tree even when
+		// the user configured ignorestat; --ignore-submodules=all avoids recursing
+		// into submodule status since 160000 entries are handled explicitly below.
+		diffOut, diffErr = runGit(f, "-c", "core.ignorestat=false", "diff-files", "-z", "--name-only", "--relative", "--no-renames", "--ignore-submodules=all", "--", ".")
+	})
+	wg.Wait()
+	if cachedErr != nil || othersErr != nil || diffErr != nil {
+		return files, pending, false
+	}
+
+	var dirty map[string]struct{}
+	if diffOut != "" {
+		dirty = make(map[string]struct{})
+		for rel := range strings.SplitSeq(diffOut, "\x00") {
+			if rel != "" {
+				dirty[rel] = struct{}{}
+			}
+		}
+	}
+
+	if est := strings.Count(cachedOut, "\x00") + strings.Count(othersOut, "\x00"); est > 0 {
+		files = slices.Grow(files, min(limit-len(files), est))
+	}
+
+	prefix := gitJoinPrefix(f)
+	var batch []gitBatchEntry
+	needStat := 0
+	flush := func() bool {
+		if len(batch) == 0 {
+			return false
+		}
+		var full bool
+		files, pending, full = flushGitBatch(batch, needStat, folderExcl, fileExcl, files, pending, limit)
+		batch = batch[:0]
+		needStat = 0
+		return full
+	}
+
+	// Process untracked entries first to match git ls-files --cached --others order.
+	var seenOthers map[string]struct{}
+	if cachedOut != "" && othersOut != "" {
+		seenOthers = make(map[string]struct{})
+	}
+	var lastDir string
+	var lastDirExcl bool
+	for raw := range strings.SplitSeq(othersOut, "\x00") {
+		if raw == "" {
+			continue
+		}
+		isDirHint := strings.HasSuffix(raw, "/")
+		rel := raw
+		if isDirHint {
+			rel = raw[:len(raw)-1]
+			if rel == "" {
+				continue
+			}
+		}
+		if seenOthers != nil {
+			seenOthers[rel] = struct{}{}
+		}
+
+		var dir, name string
+		if i := strings.LastIndexByte(rel, '/'); i >= 0 {
+			dir, name = rel[:i], rel[i+1:]
+			if dir != lastDir {
+				lastDir = dir
+				lastDirExcl = dirExcluded(dir, folderExcl)
+			}
+			if lastDirExcl {
+				continue
+			}
+		} else {
+			name = rel
+		}
+
+		if isDirHint {
+			if excluded(name, folderExcl) {
+				continue
+			}
+		} else if excluded(name, fileExcl) || excluded(name, binaryFiles) {
+			continue
+		}
+		batch = append(batch, gitBatchEntry{file: joinGitRel(prefix, rel), name: name})
+		needStat++
+		if len(batch) >= gitStatBatch && flush() {
+			return files, pending, true
+		}
+	}
+	if flush() {
+		return files, pending, true
+	}
+
+	var prevRel string
+	lastDir, lastDirExcl = "", false
+	for rec := range strings.SplitSeq(cachedOut, "\x00") {
+		meta, rel, ok := strings.Cut(rec, "\t")
+		if !ok || rel == "" || len(meta) < 8 || meta[1] != ' ' {
+			continue
+		}
+		// Index entries are sorted by path, so multi-stage conflict entries are adjacent.
+		if rel == prevRel {
+			continue
+		}
+		prevRel = rel
+		if seenOthers != nil {
+			if _, dup := seenOthers[rel]; dup {
+				continue
+			}
+		}
+
+		var dir, name string
+		if i := strings.LastIndexByte(rel, '/'); i >= 0 {
+			dir, name = rel[:i], rel[i+1:]
+			if dir != lastDir {
+				lastDir = dir
+				lastDirExcl = dirExcluded(dir, folderExcl)
+			}
+			if lastDirExcl {
+				continue
+			}
+		} else {
+			name = rel
+		}
+
+		tag, mode := meta[0], meta[2:8]
+		_, isDirty := dirty[rel]
+		if tag == 'H' && (mode == "100644" || mode == "100755") && !isDirty {
+			if excluded(name, fileExcl) || excluded(name, binaryFiles) {
+				continue
+			}
+			file := joinGitRel(prefix, rel)
+			if len(batch) == 0 {
+				files = append(files, file)
+				if len(files) >= limit {
+					return files, pending, true
+				}
+				continue
+			}
+			batch = append(batch, gitBatchEntry{file: file, fast: true})
+			if len(batch) >= gitStatBatch && flush() {
+				return files, pending, true
+			}
+			continue
+		}
+		if tag == 'H' && !isDirty && mode == "120000" && (excluded(name, fileExcl) || excluded(name, binaryFiles)) {
+			continue
+		}
+		batch = append(batch, gitBatchEntry{file: joinGitRel(prefix, rel), name: name})
+		needStat++
+		if len(batch) >= gitStatBatch && flush() {
+			return files, pending, true
+		}
+	}
+	flush()
+	return files, pending, true
+}
+
 func walkFoldersWith(folders, folderExcl, fileExcl []string) []string {
 	var files []string
 	pending := slices.Clone(folders)
@@ -707,35 +969,8 @@ func walkFoldersWith(folders, folderExcl, fileExcl []string) []string {
 		if len(files) >= maxIndexed {
 			break
 		}
-		if candidates, err := runGit(f, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--deduplicate", "--", "."); err == nil {
-			for rel := range strings.SplitSeq(candidates, "\x00") {
-				if rel == "" {
-					continue
-				}
-				rel = strings.TrimSuffix(rel, "/")
-				dir, name := path.Split(rel)
-				if dirExcluded(strings.TrimSuffix(dir, "/"), folderExcl) {
-					continue
-				}
-				file := filepath.Join(f, filepath.FromSlash(rel))
-				fi, err := os.Lstat(file)
-				if err != nil {
-					continue
-				}
-				if fi.IsDir() {
-					// Git lists a checked-out submodule or embedded repository as one entry.
-					if _, err := os.Stat(filepath.Join(file, ".git")); err == nil && !excluded(name, folderExcl) {
-						pending = append(pending, file)
-					}
-					continue
-				}
-				if !excluded(name, fileExcl) && !excluded(name, binaryFiles) && regular(file, fi.Mode().Type()) {
-					files = append(files, file)
-					if len(files) >= maxIndexed {
-						break
-					}
-				}
-			}
+		if nextFiles, nextPending, ok := walkGitFolder(f, folderExcl, fileExcl, files, pending, maxIndexed); ok {
+			files, pending = nextFiles, nextPending
 			continue
 		}
 		ig := projNewIgnore(f)
