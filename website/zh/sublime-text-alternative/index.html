@@ -9,8 +9,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lime">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<title>免费开源的 Sublime Text 原生替代方案（macOS / Windows）— Lime</title>
-<meta name="description" content="寻找免费开源的 Sublime Text 替代品？Lime 是用纯 Go 编写的 GPU 原生纯文本编辑器，完整沿用 Sublime Text 快捷键、Goto Anything、多光标与分屏布局，无付费弹窗、无 Electron。">
+<title>免费开源 Sublime Text 替代品（原生无弹窗）— Lime</title>
+<meta name="description" content="Lime 与 Sublime Text 4 详细对比：MIT 免费开源、无 99 美元购买弹窗、纯 Go GPU 原生渲染、沿用一致快捷键、内置 Git 与终端，支持浏览器 WebAssembly 试玩。">
 <link rel="canonical" href="https://lime.xingkaixin.me/zh/sublime-text-alternative/">
 <link rel="alternate" hreflang="en" href="https://lime.xingkaixin.me/sublime-text-alternative/">
 <link rel="alternate" hreflang="zh-Hans" href="https://lime.xingkaixin.me/zh/sublime-text-alternative/">
@@ -18,16 +18,16 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:url" content="https://lime.xingkaixin.me/zh/sublime-text-alternative/">
-<meta property="og:title" content="免费开源的 Sublime Text 原生替代方案（macOS / Windows）— Lime">
-<meta property="og:description" content="Lime 与 Sublime Text 4 详细对比：纯 Go GPU 原生渲染、MIT 免费开源、一致快捷键、多光标、Goto Anything、内置 Git 与浏览器 WebAssembly 试玩。">
+<meta property="og:title" content="免费开源 Sublime Text 替代品（原生无弹窗）— Lime">
+<meta property="og:description" content="Lime 与 Sublime Text 4 详细对比：MIT 免费开源、无 99 美元购买弹窗、纯 Go GPU 原生渲染、沿用一致快捷键、内置 Git 与终端，支持浏览器 WebAssembly 试玩。">
 <!--__OG_IMAGE_START__-->
 <meta property="og:image" content="https://lime.xingkaixin.me/__OG_URL__">
 <meta property="og:image:width" content="__OG_WIDTH__">
 <meta property="og:image:height" content="__OG_HEIGHT__">
 <!--__OG_IMAGE_END__-->
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="免费开源的 Sublime Text 原生替代方案（macOS / Windows）— Lime">
-<meta name="twitter:description" content="Lime 与 Sublime Text 4 详细对比：纯 Go GPU 原生渲染、MIT 免费开源、一致快捷键、多光标、Goto Anything、内置 Git 与浏览器 WebAssembly 试玩。">
+<meta name="twitter:title" content="免费开源 Sublime Text 替代品（原生无弹窗）— Lime">
+<meta name="twitter:description" content="Lime 与 Sublime Text 4 详细对比：MIT 免费开源、无 99 美元购买弹窗、纯 Go GPU 原生渲染、沿用一致快捷键、内置 Git 与终端，支持浏览器 WebAssembly 试玩。">
 <!--__TWITTER_IMAGE_START__-->
 <meta name="twitter:image" content="https://lime.xingkaixin.me/__OG_URL__">
 <!--__TWITTER_IMAGE_END__-->
@@ -43,16 +43,21 @@
 {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
+  "@id": "https://lime.xingkaixin.me/#software",
   "name": "Lime",
   "inLanguage": "zh-Hans",
-  "url": "https://lime.xingkaixin.me/zh/sublime-text-alternative/",
+  "url": "https://lime.xingkaixin.me/zh/",
   "description": "用纯 Go 编写的免费开源原生 Sublime Text 替代方案，支持 macOS 与 Windows。",
   "applicationCategory": "DeveloperApplication",
-  "operatingSystem": "macOS, Windows",
+  "operatingSystem": "macOS, Windows, Linux",
   "softwareVersion": "__VERSION__",
+  "screenshot": "https://lime.xingkaixin.me/__PREVIEW_LIGHT_PNG_URL__",
   "license": "https://github.com/xingkaixin/lime/blob/main/LICENSE",
   "downloadUrl": "https://github.com/xingkaixin/lime/releases/latest",
   "codeRepository": "https://github.com/xingkaixin/lime",
+  "sameAs": [
+    "https://github.com/xingkaixin/lime"
+  ],
   "offers": {
     "@type": "Offer",
     "price": "0",
@@ -63,6 +68,26 @@
     "name": "XingKaiXin",
     "url": "https://xingkaixin.me/"
   }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Lime",
+      "item": "https://lime.xingkaixin.me/zh/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "对比 Sublime Text",
+      "item": "https://lime.xingkaixin.me/zh/sublime-text-alternative/"
+    }
+  ]
 }
 </script>
 <script type="application/ld+json">
@@ -102,6 +127,22 @@
         "@type": "Answer",
         "text": "Lime 直接以 Sublime Text 的命令 ID 与各平台默认键位为参考，涵盖 Goto Anything、命令面板、多光标选中下一个相同项、分屏布局与 Find All。所有快捷键都可在设置窗口中自定义，并内置冲突检测。"
       }
+    },
+    {
+      "@type": "Question",
+      "name": "这个 Lime 和以前的老项目 Lime Text（limetext/lime）是同一个吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "不是。2010 年代的 limetext/lime 已长期停止维护。本项目（github.com/xingkaixin/lime）是基于纯 Go 与 MyGo GPU 原生 UI 从零独立编写、持续更新的编辑器，不依赖插件运行时，并支持编译到浏览器 WebAssembly 运行。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "不安装桌面版可以先在线试用吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "可以。Lime 可直接编译为 WebAssembly 在浏览器中运行，访问 lime.xingkaixin.me/zh/online/ 即可零安装体验 Goto Anything、多光标、分屏布局与内存版 Git 面板。"
+      }
     }
   ]
 }
@@ -122,8 +163,9 @@
     <a class="brand" href="/zh/"><picture><source srcset="/__ICON_AVIF_URL__" type="image/avif"><source srcset="/__ICON_WEBP_URL__" type="image/webp"><img src="/__ICON_URL__" width="26" height="26" decoding="async" alt=""></picture>Lime</a>
     <nav class="links">
       <a href="/zh/#features">特性</a>
+      <a href="/zh/online/">在线版</a>
+      <a href="/zh/shortcuts/">快捷键</a>
       <a href="/zh/sublime-text-alternative/" aria-current="page">对比 Sublime Text</a>
-      <a href="#download" data-umami-event="cta-download" data-umami-event-loc="nav-link">下载</a>
       <a href="https://github.com/xingkaixin/lime" data-umami-event="view-github" data-umami-event-loc="nav">GitHub</a>
     </nav>
     <a class="lang-link" href="/sublime-text-alternative/" lang="en" hreflang="en">EN</a>
@@ -144,7 +186,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
         <span>下载 Lime</span>
       </a>
-      <a class="btn wasm" href="/zh/#demo" data-umami-event="cta-wasm" data-umami-event-loc="hero">
+      <a class="btn wasm" href="/zh/online/" data-umami-event="cta-wasm" data-umami-event-loc="hero">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
         <span>浏览器在线试玩 (WASM)</span>
       </a>
@@ -303,7 +345,15 @@
       </div>
       <div class="faq-item">
         <h3>Lime 的快捷键和 Sublime Text 一致吗？</h3>
-        <p>Lime 直接以 Sublime Text 的命令 ID 与各平台默认键位为参考，涵盖 Goto Anything、命令面板、多光标选中下一个相同项、分屏布局与 Find All。所有快捷键都可在设置窗口中自定义，并内置冲突检测。</p>
+        <p>Lime 直接以 Sublime Text 的命令 ID 与各平台默认键位为参考，涵盖 Goto Anything、命令面板、多光标选中下一个相同项、分屏布局与 Find All。所有快捷键都可在设置窗口中自定义，并内置冲突检测。查看<a class="text-link" href="/zh/shortcuts/">完整快捷键速查表</a>。</p>
+      </div>
+      <div class="faq-item">
+        <h3>这个 Lime 和以前的老项目 Lime Text（limetext/lime）是同一个吗？</h3>
+        <p>不是。2010 年代的 <code>limetext/lime</code> 已归档停更。本项目（<code>xingkaixin/lime</code>）是基于纯 Go 与 MyGo GPU 原生 UI 从零独立编写、持续维护的新编辑器，无插件运行时，并支持编译到浏览器 WebAssembly 运行。</p>
+      </div>
+      <div class="faq-item">
+        <h3>不安装桌面版可以先在线试用吗？</h3>
+        <p>可以。Lime 可直接编译为 WebAssembly 在浏览器中运行，前往<a class="text-link" href="/zh/online/">浏览器在线版页面</a>即可零安装试玩 Goto Anything、多光标、分屏布局与内存版 Git 面板。</p>
       </div>
     </div>
   </section>
@@ -328,7 +378,8 @@
         <h3>Linux 与源码构建</h3>
         <p>目前提供 macOS 与 Windows 安装包；Linux（amd64 / arm64）可直接用 Go 从源码构建。</p>
       </div>
-      <a class="btn wasm small" href="/zh/#demo" data-umami-event="cta-wasm" data-umami-event-loc="download">启动浏览器 WebAssembly 试玩</a>
+      <a class="btn wasm small" href="/zh/online/" data-umami-event="cta-wasm" data-umami-event-loc="download">启动浏览器 WebAssembly 试玩</a>
+      <button class="btn small mobile-copy" type="button" data-copy-url="https://lime.xingkaixin.me/zh/sublime-text-alternative/#download" data-copied="已复制链接" data-umami-event="copy-link" data-umami-event-loc="download">复制链接到电脑打开</button>
       <code>git clone https://github.com/xingkaixin/lime &amp;&amp; cd lime &amp;&amp; go tool mygo build</code>
     </div>
   </section>
@@ -338,6 +389,8 @@
   <div class="col">
     <a class="brand" href="/zh/"><picture><source srcset="/__ICON_AVIF_URL__" type="image/avif"><source srcset="/__ICON_WEBP_URL__" type="image/webp"><img src="/__ICON_URL__" width="26" height="26" decoding="async" alt=""></picture>Lime</a>
     <a href="/zh/">首页</a>
+    <a href="/zh/online/">浏览器在线版</a>
+    <a href="/zh/shortcuts/">快捷键速查</a>
     <a href="/sublime-text-alternative/" lang="en" hreflang="en">English</a>
     <a href="https://xingkaixin.me/">作者 XingKaiXin</a>
     <a href="https://github.com/egoist/mygo">基于 MyGo</a>

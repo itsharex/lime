@@ -9,24 +9,24 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lime">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<title>Free Native Sublime Text Alternative for macOS &amp; Windows — Lime</title>
-<meta name="description" content="Looking for a free, open-source Sublime Text alternative? Lime is a native GPU-rendered text editor written in pure Go with Sublime Text keybindings, Goto Anything, multiple carets, and zero license prompts.">
+<title>Free Sublime Text Alternative (Native, Open Source) — Lime</title>
+<meta name="description" content="Compare Lime and Sublime Text 4: free MIT open source, zero $99 license popups, pure Go GPU-native UI, identical keybindings, built-in Git, and WASM demo.">
 <link rel="canonical" href="https://lime.xingkaixin.me/sublime-text-alternative/">
 <link rel="alternate" hreflang="en" href="https://lime.xingkaixin.me/sublime-text-alternative/">
 <link rel="alternate" hreflang="zh-Hans" href="https://lime.xingkaixin.me/zh/sublime-text-alternative/">
 <link rel="alternate" hreflang="x-default" href="https://lime.xingkaixin.me/sublime-text-alternative/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://lime.xingkaixin.me/sublime-text-alternative/">
-<meta property="og:title" content="Free Native Sublime Text Alternative for macOS &amp; Windows — Lime">
-<meta property="og:description" content="Compare Lime and Sublime Text: native GPU rendering in pure Go, MIT open source, identical keybindings, multiple carets, Goto Anything, and an interactive WebAssembly demo.">
+<meta property="og:title" content="Free Sublime Text Alternative (Native, Open Source) — Lime">
+<meta property="og:description" content="Compare Lime and Sublime Text 4: free MIT open source, zero $99 license popups, pure Go GPU-native UI, identical keybindings, built-in Git, and WASM demo.">
 <!--__OG_IMAGE_START__-->
 <meta property="og:image" content="https://lime.xingkaixin.me/__OG_URL__">
 <meta property="og:image:width" content="__OG_WIDTH__">
 <meta property="og:image:height" content="__OG_HEIGHT__">
 <!--__OG_IMAGE_END__-->
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Free Native Sublime Text Alternative for macOS &amp; Windows — Lime">
-<meta name="twitter:description" content="Compare Lime and Sublime Text: native GPU rendering in pure Go, MIT open source, identical keybindings, multiple carets, Goto Anything, and an interactive WebAssembly demo.">
+<meta name="twitter:title" content="Free Sublime Text Alternative (Native, Open Source) — Lime">
+<meta name="twitter:description" content="Compare Lime and Sublime Text 4: free MIT open source, zero $99 license popups, pure Go GPU-native UI, identical keybindings, built-in Git, and WASM demo.">
 <!--__TWITTER_IMAGE_START__-->
 <meta name="twitter:image" content="https://lime.xingkaixin.me/__OG_URL__">
 <!--__TWITTER_IMAGE_END__-->
@@ -42,15 +42,20 @@
 {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
+  "@id": "https://lime.xingkaixin.me/#software",
   "name": "Lime",
-  "url": "https://lime.xingkaixin.me/sublime-text-alternative/",
+  "url": "https://lime.xingkaixin.me/",
   "description": "Free, open-source native Sublime Text alternative written in pure Go for macOS and Windows.",
   "applicationCategory": "DeveloperApplication",
-  "operatingSystem": "macOS, Windows",
+  "operatingSystem": "macOS, Windows, Linux",
   "softwareVersion": "__VERSION__",
+  "screenshot": "https://lime.xingkaixin.me/__PREVIEW_LIGHT_PNG_URL__",
   "license": "https://github.com/xingkaixin/lime/blob/main/LICENSE",
   "downloadUrl": "https://github.com/xingkaixin/lime/releases/latest",
   "codeRepository": "https://github.com/xingkaixin/lime",
+  "sameAs": [
+    "https://github.com/xingkaixin/lime"
+  ],
   "offers": {
     "@type": "Offer",
     "price": "0",
@@ -61,6 +66,26 @@
     "name": "XingKaiXin",
     "url": "https://xingkaixin.me/"
   }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Lime",
+      "item": "https://lime.xingkaixin.me/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Sublime Text Alternative",
+      "item": "https://lime.xingkaixin.me/sublime-text-alternative/"
+    }
+  ]
 }
 </script>
 <script type="application/ld+json">
@@ -99,6 +124,22 @@
         "@type": "Answer",
         "text": "Lime models its command IDs and per-platform default keymaps directly on Sublime Text, including Goto Anything, Command Palette, Quick Add Next, split layouts, and Find All. Any shortcut can be customized in the Settings dialog with built-in conflict detection."
       }
+    },
+    {
+      "@type": "Question",
+      "name": "Is this the same project as the older Lime Text (limetext/lime)?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. The older limetext/lime project from the 2010s is archived and unmaintained. This Lime (github.com/xingkaixin/lime) is an independent, actively maintained pure-Go editor built from scratch on MyGo's GPU-native UI with no plugin runtime and a live WebAssembly build."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I try Lime online without installing anything?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Lime compiles to WebAssembly and runs directly in your browser on the Online Editor page at lime.xingkaixin.me/online/, complete with Goto Anything, multiple carets, split layouts, and an in-memory Git repository."
+      }
     }
   ]
 }
@@ -119,8 +160,9 @@
     <a class="brand" href="/"><picture><source srcset="/__ICON_AVIF_URL__" type="image/avif"><source srcset="/__ICON_WEBP_URL__" type="image/webp"><img src="/__ICON_URL__" width="26" height="26" decoding="async" alt=""></picture>Lime</a>
     <nav class="links">
       <a href="/#features">Features</a>
+      <a href="/online/">Online</a>
+      <a href="/shortcuts/">Shortcuts</a>
       <a href="/sublime-text-alternative/" aria-current="page">vs Sublime Text</a>
-      <a href="#download" data-umami-event="cta-download" data-umami-event-loc="nav-link">Download</a>
       <a href="https://github.com/xingkaixin/lime" data-umami-event="view-github" data-umami-event-loc="nav">GitHub</a>
     </nav>
     <a class="lang-link" href="/zh/sublime-text-alternative/" lang="zh-Hans" hreflang="zh-Hans">中文</a>
@@ -141,7 +183,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
         <span>Download Lime</span>
       </a>
-      <a class="btn wasm" href="/#demo" data-umami-event="cta-wasm" data-umami-event-loc="hero">
+      <a class="btn wasm" href="/online/" data-umami-event="cta-wasm" data-umami-event-loc="hero">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
         <span>Try in Browser (WASM)</span>
       </a>
@@ -300,7 +342,15 @@
       </div>
       <div class="faq-item">
         <h3>How close are Lime's keybindings to Sublime Text?</h3>
-        <p>Lime models its command IDs and per-platform default keymaps directly on Sublime Text, including Goto Anything, Command Palette, Quick Add Next, split layouts, and Find All. Any shortcut can be customized in the Settings dialog with built-in conflict detection.</p>
+        <p>Lime models its command IDs and per-platform default keymaps directly on Sublime Text, including Goto Anything, Command Palette, Quick Add Next, split layouts, and Find All. Any shortcut can be customized in the Settings dialog with built-in conflict detection. See the <a class="text-link" href="/shortcuts/">full keyboard shortcut reference</a>.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Is this the same project as the older Lime Text (limetext/lime)?</h3>
+        <p>No. The older <code>limetext/lime</code> project from the 2010s is archived and unmaintained. This Lime (<code>xingkaixin/lime</code>) is an independent, actively maintained pure-Go editor built from scratch on MyGo's GPU-native UI, with no plugin runtime and an interactive WebAssembly build.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Can I try Lime online without installing anything?</h3>
+        <p>Yes. Lime compiles to WebAssembly and runs directly in your browser on the <a class="text-link" href="/online/">Online Editor page</a>, complete with Goto Anything, multiple carets, split layouts, and an in-memory Git repository.</p>
       </div>
     </div>
   </section>
@@ -325,7 +375,8 @@
         <h3>Linux &amp; build from source</h3>
         <p>Prebuilt installers ship for macOS and Windows. On Linux (amd64 / arm64), build directly from source with Go.</p>
       </div>
-      <a class="btn wasm small" href="/#demo" data-umami-event="cta-wasm" data-umami-event-loc="download">Launch WebAssembly Demo</a>
+      <a class="btn wasm small" href="/online/" data-umami-event="cta-wasm" data-umami-event-loc="download">Launch WebAssembly Demo</a>
+      <button class="btn small mobile-copy" type="button" data-copy-url="https://lime.xingkaixin.me/sublime-text-alternative/#download" data-copied="Link copied" data-umami-event="copy-link" data-umami-event-loc="download">Copy link for desktop</button>
       <code>git clone https://github.com/xingkaixin/lime &amp;&amp; cd lime &amp;&amp; go tool mygo build</code>
     </div>
   </section>
@@ -335,6 +386,8 @@
   <div class="col">
     <a class="brand" href="/"><picture><source srcset="/__ICON_AVIF_URL__" type="image/avif"><source srcset="/__ICON_WEBP_URL__" type="image/webp"><img src="/__ICON_URL__" width="26" height="26" decoding="async" alt=""></picture>Lime</a>
     <a href="/">Home</a>
+    <a href="/online/">Online Editor</a>
+    <a href="/shortcuts/">Shortcuts</a>
     <a href="/zh/sublime-text-alternative/" lang="zh-Hans" hreflang="zh-Hans">中文</a>
     <a href="https://xingkaixin.me/">By XingKaiXin</a>
     <a href="https://github.com/egoist/mygo">Built with MyGo</a>

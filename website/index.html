@@ -9,24 +9,24 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lime">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<title>Lime — Free Native Text Editor with Sublime Text Keybindings (macOS &amp; Windows)</title>
-<meta name="description" content="Lime is a free, open-source Sublime Text alternative written in pure Go for macOS and Windows. Native GPU UI, multiple carets, Goto Anything, and an interactive WebAssembly demo in your browser.">
+<title>Lime — Free Native Sublime Text Alternative (Go &amp; WASM)</title>
+<meta name="description" content="Free, open-source Sublime Text alternative in pure Go for macOS &amp; Windows. Native GPU UI, multiple carets, Goto Anything, Git, terminal, and a live WASM demo.">
 <link rel="canonical" href="https://lime.xingkaixin.me/">
 <link rel="alternate" hreflang="en" href="https://lime.xingkaixin.me/">
 <link rel="alternate" hreflang="zh-Hans" href="https://lime.xingkaixin.me/zh/">
 <link rel="alternate" hreflang="x-default" href="https://lime.xingkaixin.me/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://lime.xingkaixin.me/">
-<meta property="og:title" content="Lime — Free Native Text Editor with Sublime Text Keybindings (macOS &amp; Windows)">
-<meta property="og:description" content="Lime is a free, open-source Sublime Text alternative written in pure Go for macOS and Windows. Native GPU UI, multiple carets, Goto Anything, and an interactive WebAssembly demo in your browser.">
+<meta property="og:title" content="Lime — Free Native Sublime Text Alternative (Go &amp; WASM)">
+<meta property="og:description" content="Free, open-source Sublime Text alternative in pure Go for macOS &amp; Windows. Native GPU UI, multiple carets, Goto Anything, Git, terminal, and a live WASM demo.">
 <!--__OG_IMAGE_START__-->
 <meta property="og:image" content="https://lime.xingkaixin.me/__OG_URL__">
 <meta property="og:image:width" content="__OG_WIDTH__">
 <meta property="og:image:height" content="__OG_HEIGHT__">
 <!--__OG_IMAGE_END__-->
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Lime — Free Native Text Editor with Sublime Text Keybindings (macOS &amp; Windows)">
-<meta name="twitter:description" content="Lime is a free, open-source Sublime Text alternative written in pure Go for macOS and Windows. Native GPU UI, multiple carets, Goto Anything, and an interactive WebAssembly demo in your browser.">
+<meta name="twitter:title" content="Lime — Free Native Sublime Text Alternative (Go &amp; WASM)">
+<meta name="twitter:description" content="Free, open-source Sublime Text alternative in pure Go for macOS &amp; Windows. Native GPU UI, multiple carets, Goto Anything, Git, terminal, and a live WASM demo.">
 <!--__TWITTER_IMAGE_START__-->
 <meta name="twitter:image" content="https://lime.xingkaixin.me/__OG_URL__">
 <!--__TWITTER_IMAGE_END__-->
@@ -42,15 +42,29 @@
 {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
+  "@id": "https://lime.xingkaixin.me/#software",
   "name": "Lime",
   "url": "https://lime.xingkaixin.me/",
   "description": "Free, open-source native text editor with Sublime Text keybindings for macOS and Windows, written in pure Go.",
   "applicationCategory": "DeveloperApplication",
-  "operatingSystem": "macOS, Windows",
+  "operatingSystem": "macOS, Windows, Linux",
   "softwareVersion": "__VERSION__",
+  "screenshot": "https://lime.xingkaixin.me/__PREVIEW_LIGHT_PNG_URL__",
   "license": "https://github.com/xingkaixin/lime/blob/main/LICENSE",
   "downloadUrl": "https://github.com/xingkaixin/lime/releases/latest",
   "codeRepository": "https://github.com/xingkaixin/lime",
+  "sameAs": [
+    "https://github.com/xingkaixin/lime"
+  ],
+  "featureList": [
+    "Native GPU UI with zero Electron or webview",
+    "Sublime Text keybindings and command palette",
+    "Multiple carets and split pane layouts",
+    "Goto Anything and regex Find and Replace",
+    "Built-in Git changes, commit history diffs, and blame",
+    "Integrated terminal, live Markdown preview, and file Compare",
+    "Interactive WebAssembly build in the browser"
+  ],
   "offers": {
     "@type": "Offer",
     "price": "0",
@@ -79,8 +93,9 @@
     <a class="brand" href="/"><picture><source srcset="/__ICON_AVIF_URL__" type="image/avif"><source srcset="/__ICON_WEBP_URL__" type="image/webp"><img src="/__ICON_URL__" width="26" height="26" decoding="async" alt=""></picture>Lime</a>
     <nav class="links">
       <a href="#features">Features</a>
+      <a href="/online/">Online</a>
+      <a href="/shortcuts/">Shortcuts</a>
       <a href="/sublime-text-alternative/">vs Sublime Text</a>
-      <a href="#download" data-umami-event="cta-download" data-umami-event-loc="nav-link">Download</a>
       <a href="https://github.com/xingkaixin/lime" data-umami-event="view-github" data-umami-event-loc="nav">GitHub</a>
     </nav>
     <a class="lang-link" href="/zh/" lang="zh-Hans" hreflang="zh-Hans">中文</a>
@@ -220,6 +235,18 @@
         <p>Fourteen color schemes, fonts and indentation in one dialog. Change any shortcut and see what it conflicts with.</p>
         <div class="keys"><button class="key-btn" type="button" data-keys="Ctrl+,">Settings<span><kbd>Ctrl+,</kbd></span></button></div>
       </div>
+      <div class="card">
+        <h3>Integrated terminal</h3>
+        <p>Open a shell dock right inside the window for builds, tests and Git commands without leaving your tabs.</p>
+      </div>
+      <div class="card">
+        <h3>Markdown preview</h3>
+        <p>Preview Markdown side by side with live updates as you edit, with no plugins to install.</p>
+      </div>
+      <div class="card">
+        <h3>Git blame, permalinks &amp; CLI</h3>
+        <p>Inline and gutter git blame, GitHub line permalinks at HEAD, plus the <code>lime</code> CLI to open files from your terminal.</p>
+      </div>
     </div>
   </section>
 
@@ -243,6 +270,7 @@
         <h3>Linux &amp; build from source</h3>
         <p>Prebuilt installers ship for macOS and Windows. On Linux (amd64 / arm64), build directly from source with Go.</p>
       </div>
+      <button class="btn small mobile-copy" type="button" data-copy-url="https://lime.xingkaixin.me/#download" data-copied="Link copied" data-umami-event="copy-link" data-umami-event-loc="download">Copy link for desktop</button>
       <code>git clone https://github.com/xingkaixin/lime &amp;&amp; cd lime &amp;&amp; go tool mygo build</code>
     </div>
   </section>
@@ -251,6 +279,8 @@
 <footer>
   <div class="col">
     <a class="brand" href="/"><picture><source srcset="/__ICON_AVIF_URL__" type="image/avif"><source srcset="/__ICON_WEBP_URL__" type="image/webp"><img src="/__ICON_URL__" width="26" height="26" decoding="async" alt=""></picture>Lime</a>
+    <a href="/online/">Online Editor</a>
+    <a href="/shortcuts/">Shortcuts</a>
     <a href="/sublime-text-alternative/">Sublime Text Alternative</a>
     <a href="/zh/" lang="zh-Hans" hreflang="zh-Hans">中文</a>
     <a href="https://xingkaixin.me/">By XingKaiXin</a>
