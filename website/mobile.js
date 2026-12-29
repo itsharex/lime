@@ -46,6 +46,36 @@
     syncTheme()
   })
 
+  for (const btn of document.querySelectorAll("[data-copy-url]")) {
+    const label = btn.textContent
+    let timer = 0
+    btn.addEventListener("click", async () => {
+      const url = btn.dataset.copyUrl
+      if (!url) return
+      let ok = false
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(url)
+          ok = true
+        }
+      } catch {}
+      if (!ok) {
+        const ta = document.createElement("textarea")
+        ta.value = url
+        ta.setAttribute("readonly", "")
+        ta.style.cssText = "position:fixed;opacity:0;pointer-events:none"
+        document.body.appendChild(ta)
+        ta.select()
+        try { ok = document.execCommand("copy") } catch {}
+        ta.remove()
+      }
+      if (!ok) return
+      btn.textContent = btn.dataset.copied || "Copied"
+      clearTimeout(timer)
+      timer = setTimeout(() => { btn.textContent = label }, 1800)
+    })
+  }
+
   const bar = document.getElementById("foot-tabbar")
   if (!bar) return
 

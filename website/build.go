@@ -22,11 +22,34 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"golang.org/x/image/draw"
 )
 
-const out = "build/site"
+const (
+	out     = "build/site"
+	siteURL = "https://lime.xingkaixin.me"
+)
+
+type sitePage struct {
+	src    string
+	dst    string
+	path   string
+	enPath string
+	zhPath string
+}
+
+var sitePages = []sitePage{
+	{src: "website/index.html", dst: "index.html", path: "/", enPath: "/", zhPath: "/zh/"},
+	{src: "website/zh/index.html", dst: filepath.Join("zh", "index.html"), path: "/zh/", enPath: "/", zhPath: "/zh/"},
+	{src: "website/online/index.html", dst: filepath.Join("online", "index.html"), path: "/online/", enPath: "/online/", zhPath: "/zh/online/"},
+	{src: "website/zh/online/index.html", dst: filepath.Join("zh", "online", "index.html"), path: "/zh/online/", enPath: "/online/", zhPath: "/zh/online/"},
+	{src: "website/shortcuts/index.html", dst: filepath.Join("shortcuts", "index.html"), path: "/shortcuts/", enPath: "/shortcuts/", zhPath: "/zh/shortcuts/"},
+	{src: "website/zh/shortcuts/index.html", dst: filepath.Join("zh", "shortcuts", "index.html"), path: "/zh/shortcuts/", enPath: "/shortcuts/", zhPath: "/zh/shortcuts/"},
+	{src: "website/sublime-text-alternative/index.html", dst: filepath.Join("sublime-text-alternative", "index.html"), path: "/sublime-text-alternative/", enPath: "/sublime-text-alternative/", zhPath: "/zh/sublime-text-alternative/"},
+	{src: "website/zh/sublime-text-alternative/index.html", dst: filepath.Join("zh", "sublime-text-alternative", "index.html"), path: "/zh/sublime-text-alternative/", enPath: "/sublime-text-alternative/", zhPath: "/zh/sublime-text-alternative/"},
+}
 
 // demoFiles are the files the demo opens, as HEAD has them: enough to
 // show Lime, few enough to load fast.
@@ -166,9 +189,10 @@ func main() {
 			{"src": "/" + iconMaskableName, "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
 		},
 		"shortcuts": []map[string]string{
-			{"name": "中文版", "short_name": "中文", "url": "/zh/"},
+			{"name": "Online Editor", "short_name": "Online", "url": "/online/"},
+			{"name": "Shortcuts", "short_name": "Keys", "url": "/shortcuts/"},
 			{"name": "vs Sublime Text", "short_name": "vs ST4", "url": "/sublime-text-alternative/"},
-			{"name": "Download Lime", "short_name": "Download", "url": "/#download"},
+			{"name": "中文版", "short_name": "中文", "url": "/zh/"},
 		},
 	}, "", "  ")
 	if err != nil {
@@ -325,45 +349,30 @@ func main() {
 		}
 	}
 
-	renderPage("website/index.html", "index.html")
-	renderPage("website/zh/index.html", filepath.Join("zh", "index.html"))
-	renderPage("website/sublime-text-alternative/index.html", filepath.Join("sublime-text-alternative", "index.html"))
-	renderPage("website/zh/sublime-text-alternative/index.html", filepath.Join("zh", "sublime-text-alternative", "index.html"))
+	for _, p := range sitePages {
+		renderPage(p.src, p.dst)
+	}
 
-	const robotsTxt = "User-agent: *\nAllow: /\n\nSitemap: https://lime.xingkaixin.me/sitemap.xml\n"
+	const robotsTxt = "User-agent: *\nAllow: /\n\nSitemap: " + siteURL + "/sitemap.xml\n"
 	if err := os.WriteFile(filepath.Join(out, "robots.txt"), []byte(robotsTxt), 0o644); err != nil {
 		log.Fatal(err)
 	}
 
-	const sitemapXML = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-  <url>
-    <loc>https://lime.xingkaixin.me/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://lime.xingkaixin.me/"/>
-    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://lime.xingkaixin.me/zh/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://lime.xingkaixin.me/"/>
-  </url>
-  <url>
-    <loc>https://lime.xingkaixin.me/zh/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://lime.xingkaixin.me/"/>
-    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://lime.xingkaixin.me/zh/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://lime.xingkaixin.me/"/>
-  </url>
-  <url>
-    <loc>https://lime.xingkaixin.me/sublime-text-alternative/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://lime.xingkaixin.me/sublime-text-alternative/"/>
-    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://lime.xingkaixin.me/zh/sublime-text-alternative/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://lime.xingkaixin.me/sublime-text-alternative/"/>
-  </url>
-  <url>
-    <loc>https://lime.xingkaixin.me/zh/sublime-text-alternative/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://lime.xingkaixin.me/sublime-text-alternative/"/>
-    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://lime.xingkaixin.me/zh/sublime-text-alternative/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://lime.xingkaixin.me/sublime-text-alternative/"/>
-  </url>
-</urlset>
-`
-	if err := os.WriteFile(filepath.Join(out, "sitemap.xml"), []byte(sitemapXML), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(out, "sitemap.xml"), []byte(buildSitemapXML()), 0o644); err != nil {
+		log.Fatal(err)
+	}
+
+	// Canonicalize non-trailing-slash directory URLs with 301 instead of
+	// Cloudflare Assets' default 307 temporary redirect.
+	var redirects strings.Builder
+	for _, p := range sitePages {
+		if p.path == "/" {
+			continue
+		}
+		fmt.Fprintf(&redirects, "%s %s 301\n", strings.TrimSuffix(p.path, "/"), p.path)
+	}
+	redirects.WriteString("/app /app/ 301\n")
+	if err := os.WriteFile(filepath.Join(out, "_redirects"), []byte(redirects.String()), 0o644); err != nil {
 		log.Fatal(err)
 	}
 
@@ -403,6 +412,40 @@ func main() {
 	if !*fast {
 		writeCloudflareOutput(wasmName)
 	}
+}
+
+func buildSitemapXML() string {
+	var b strings.Builder
+	b.WriteString("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
+	b.WriteString("<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:xhtml=\"http://www.w3.org/1999/xhtml\">\n")
+	for _, p := range sitePages {
+		fmt.Fprintf(&b, "  <url>\n")
+		fmt.Fprintf(&b, "    <loc>%s%s</loc>\n", siteURL, p.path)
+		fmt.Fprintf(&b, "    <lastmod>%s</lastmod>\n", pageLastMod(p.src))
+		fmt.Fprintf(&b, "    <xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"%s%s\"/>\n", siteURL, p.enPath)
+		fmt.Fprintf(&b, "    <xhtml:link rel=\"alternate\" hreflang=\"zh-Hans\" href=\"%s%s\"/>\n", siteURL, p.zhPath)
+		fmt.Fprintf(&b, "    <xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"%s%s\"/>\n", siteURL, p.enPath)
+		fmt.Fprintf(&b, "  </url>\n")
+	}
+	b.WriteString("</urlset>\n")
+	return b.String()
+}
+
+func pageLastMod(src string) string {
+	status, err := exec.Command("git", "status", "--porcelain", "--", src).Output()
+	if err == nil && len(bytes.TrimSpace(status)) == 0 {
+		if out, err := exec.Command("git", "log", "-1", "--format=%cI", "--", src).Output(); err == nil {
+			if raw := strings.TrimSpace(string(out)); raw != "" {
+				if t, err := time.Parse(time.RFC3339, raw); err == nil {
+					return t.UTC().Format(time.RFC3339)
+				}
+			}
+		}
+	}
+	if info, err := os.Stat(src); err == nil {
+		return info.ModTime().UTC().Format(time.RFC3339)
+	}
+	return time.Now().UTC().Format(time.RFC3339)
 }
 
 func shortHash(b []byte) string {
